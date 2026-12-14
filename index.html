@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Планировщик служителей — 2027</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M3 10h18V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="M21.29 14.7a2.43 2.43 0 0 0-2.65-.52c-.3.12-.57.3-.8.53l-.34.34-.35-.34a2.43 2.43 0 0 0-2.65-.53c-.3.12-.56.3-.79.53-.95.94-1 2.53.2 3.74L17.5 22l3.6-3.55c1.2-1.21 1.14-2.8.19-3.74Z"/></svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">Служение 2027</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">Командный планировщик по месяцам, неделям и дням</p>
+        </div>
+      </div>
+
+      <!-- View Switcher (Desktop) -->
+      <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-xl" aria-label="Режим просмотра">
+        <button id="btnViewMonth" onclick="setView('month')" class="px-3.5 py-1.5 text-sm font-medium rounded-lg transition">Месяц</button>
+        <button id="btnViewWeek" onclick="setView('week')" class="px-3.5 py-1.5 text-sm font-medium rounded-lg transition">Неделя</button>
+        <button id="btnViewDay" onclick="setView('day')" class="px-3.5 py-1.5 text-sm font-medium rounded-lg transition">День</button>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button onclick="openSyncModal()" id="syncStatusBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:border-indigo-300 hover:bg-indigo-50/50 transition" title="Синхронизация между пользователями">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="syncLabel" class="hidden sm:inline">Локально</span>
+        </button>
+
+        <button onclick="openActivityModal()" class="p-2 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition relative" title="Журнал изменений">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+        </button>
+
+        <button id="userMenuBtn" onclick="openAuthModal('login')" class="flex items-center gap-2 pl-2 pr-2.5 sm:pr-3 py-1.5 rounded-xl border border-slate-200 hover:border-indigo-300 bg-white transition">
+          <span id="currentUserAvatar" class="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">?</span>
+          <div class="text-left hidden sm:block">
+            <div id="currentUserName" class="text-xs font-semibold text-slate-800 leading-tight max-w-[120px] truncate">Войти</div>
+            <div id="currentUserRole" class="text-[11px] text-slate-500 leading-tight max-w-[120px] truncate">Гость</div>
+          </div>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-slate-400"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile View Switcher -->
+    <div class="md:hidden border-t border-slate-100 px-3 py-2 flex items-center justify-between gap-2 bg-white">
+      <div class="flex items-center bg-slate-100 p-1 rounded-lg flex-1">
+        <button id="btnViewMonthMob" onclick="setView('month')" class="flex-1 py-1 text-xs font-medium rounded-md transition">Месяц</button>
+        <button id="btnViewWeekMob" onclick="setView('week')" class="flex-1 py-1 text-xs font-medium rounded-md transition">Неделя</button>
+        <button id="btnViewDayMob" onclick="setView('day')" class="flex-1 py-1 text-xs font-medium rounded-md transition">День</button>
+      </div>
+      <button onclick="openEventModal()" class="px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg flex items-center gap-1 shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Добавить
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 flex-1 flex flex-col gap-4">
+
+    <!-- Toolbar: Date Navigation + Filters + Add Button -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <!-- Navigation -->
+      <div class="flex items-center justify-between sm:justify-start gap-2">
+        <div class="flex items-center gap-1">
+          <button onclick="navigatePeriod(-1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 transition" aria-label="Предыдущий период">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <button onclick="navigatePeriod(1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 transition" aria-label="Следующий период">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+        <h2 id="periodTitle" class="text-base sm:text-xl font-bold text-slate-900 px-1">Январь 2027</h2>
+        <select id="monthQuickSelect" onchange="jumpToMonth(this.value)" class="ml-auto sm:ml-2 text-xs sm:text-sm border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </select>
+      </div>
+
+      <!-- Filters & Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="filterCategory" onchange="render()" class="text-xs sm:text-sm border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="all">Все направления</option>
+          <option value="worship">Богослужение</option>
+          <option value="prayer">Молитва</option>
+          <option value="music">Прославление</option>
+          <option value="youth">Молодёжь</option>
+          <option value="care">Забота и визиты</option>
+          <option value="admin">Хозчасть и медиа</option>
+        </select>
+
+        <button id="btnOnlyMine" onclick="toggleOnlyMine()" class="text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-medium transition flex items-center gap-1.5">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>
+          <span>Мои задачи</span>
+        </button>
+
+        <button onclick="openAuthModal('roles')" class="text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-medium transition flex items-center gap-1.5">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+          <span>Команда и роли</span>
+        </button>
+
+        <button onclick="openEventModal()" class="hidden md:flex items-center gap-1.5 px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          <span>Новое событие</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Summary Strip -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+        </div>
+        <div>
+          <div id="statTotal" class="text-lg font-bold text-slate-900">0</div>
+          <div class="text-xs text-slate-500">В этом периоде</div>
+        </div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <div>
+          <div id="statDone" class="text-lg font-bold text-slate-900">0</div>
+          <div class="text-xs text-slate-500">Выполнено</div>
+        </div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div>
+          <div id="statMine" class="text-lg font-bold text-slate-900">0</div>
+          <div class="text-xs text-slate-500">Мои на 2027</div>
+        </div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-3 cursor-pointer hover:border-indigo-300 transition" onclick="openAuthModal('login')">
+        <div class="w-9 h-9 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div>
+          <div id="statMembers" class="text-lg font-bold text-slate-900">0</div>
+          <div class="text-xs text-slate-500">Служителей</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dynamic Calendar Container -->
+    <section id="calendarContainer" class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex-1 flex flex-col">
+      <!-- Rendered via JS -->
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 transition-opacity">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-emerald-400"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+    <span id="toastText">Сохранено</span>
+  </div>
+
+  <!-- MODAL: Registration / Login / Roles Management -->
+  <div id="authModal" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">Служители и роли</h3>
+        <button id="authCloseBtn" onclick="closeAuthModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5 max-h-[82vh] overflow-y-auto scrollbar-thin">
+        <!-- Tabs -->
+        <div class="flex bg-slate-100 p-1 rounded-xl gap-1">
+          <button id="tabLogin" onclick="switchAuthTab('login')" class="flex-1 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition">Профили</button>
+          <button id="tabRegister" onclick="switchAuthTab('register')" class="flex-1 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 transition">+ Регистрация</button>
+          <button id="tabRoles" onclick="switchAuthTab('roles')" class="flex-1 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 transition">Роли</button>
+        </div>
+
+        <!-- Existing Profiles List -->
+        <div id="panelLogin" class="space-y-2.5">
+          <p class="text-xs text-slate-500">Выберите профиль для входа или нажмите на карандаш, чтобы изменить роль и данные служителя:</p>
+          <div id="profilesList" class="space-y-2"></div>
+        </div>
+
+        <!-- New / Edit User Registration Form -->
+        <form id="panelRegister" onsubmit="saveUserForm(event)" class="hidden space-y-3.5">
+          <input type="hidden" id="editUserId" />
+          <div class="flex items-center justify-between">
+            <span id="userFormTitle" class="text-sm font-bold text-slate-800">Регистрация нового служителя</span>
+            <button id="btnCancelUserEdit" type="button" onclick="resetUserForm()" class="hidden text-xs text-indigo-600 hover:underline">Сбросить</button>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Имя и фамилия *</label>
+            <input id="regName" type="text" required placeholder="Например: Алексей Смирнов" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Роль в служении</label>
+            <select id="regRoleSelect" onchange="onRegRoleSelectChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            <input id="regRoleCustom" type="text" placeholder="Введите название новой роли..." class="hidden mt-2 w-full px-3 py-2 text-sm border border-indigo-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Личный PIN-код (необязательно)</label>
+            <input id="regPin" type="password" maxlength="6" placeholder="4 цифры для защиты профиля" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Цвет метки</label>
+            <div id="colorPicker" class="flex items-center gap-2"></div>
+          </div>
+          <button id="btnSubmitUserForm" type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">
+            Зарегистрировать и войти
+          </button>
+        </form>
+
+        <!-- Custom Roles Management -->
+        <div id="panelRoles" class="hidden space-y-4">
+          <p class="text-xs text-slate-500">Создайте список ролей, которые можно назначать служителям при регистрации и редактировании:</p>
+          <form onsubmit="addRole(event)" class="flex gap-2">
+            <input id="newRoleInput" type="text" required placeholder="Например: Лидер домашней группы" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shrink-0 transition">Добавить</button>
+          </form>
+          <div id="rolesList" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PIN Verification -->
+  <div id="pinModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xs w-full shadow-xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Введите PIN-код</h3>
+        <button onclick="closePinModal()" class="text-slate-400 hover:text-slate-600"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <p id="pinUserLabel" class="text-xs text-slate-500"></p>
+      <input id="pinInput" type="password" maxlength="6" placeholder="PIN-код" class="w-full px-3 py-2 text-center tracking-widest text-lg border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      <p id="pinError" class="hidden text-xs text-rose-600 font-medium">Неверный PIN-код</p>
+      <button onclick="verifyPin()" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl">Войти</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Create / Edit Event -->
+  <div id="eventModal" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="eventModalTitle" class="text-lg font-bold text-slate-900">Новое событие на 2027</h3>
+        <button onclick="closeEventModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <form onsubmit="saveEvent(event)" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto scrollbar-thin">
+        <input type="hidden" id="evId" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Название события или задачи *</label>
+          <input id="evTitle" type="text" required placeholder="Например: Воскресное богослужение" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Дата (2027 год) *</label>
+            <input id="evDate" type="date" min="2027-01-01" max="2027-12-31" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Время</label>
+            <input id="evTime" type="time" value="10:00" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Направление</label>
+            <select id="evCategory" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="worship">Богослужение</option>
+              <option value="prayer">Молитва</option>
+              <option value="music">Прославление</option>
+              <option value="youth">Молодёжь</option>
+              <option value="care">Забота и визиты</option>
+              <option value="admin">Хозчасть и медиа</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Ответственный</label>
+            <select id="evAssignee" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Заметки и детали (проповедник, порядок, нужды)</label>
+          <textarea id="evNotes" rows="3" placeholder="Добавьте детали, которые увидят остальные служители..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input id="evDone" type="checkbox" class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500" />
+          <label for="evDone" class="text-sm text-slate-700">Отметить как выполненное</label>
+        </div>
+
+        <div id="evMetaInfo" class="hidden text-xs text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-200"></div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+          <button id="btnDeleteEvent" type="button" onclick="deleteCurrentEvent()" class="hidden px-3.5 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition">
+            Удалить
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeEventModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Отмена</button>
+            <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">Сохранить</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Activity Log -->
+  <div id="activityModal" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">Журнал изменений</h3>
+        <button onclick="closeActivityModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div id="activityList" class="p-5 space-y-3 max-h-[70vh] overflow-y-auto scrollbar-thin"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Cloud Sync & JSON Export/Import -->
+  <div id="syncModal" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">Синхронизация команды</h3>
+        <button onclick="closeSyncModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto scrollbar-thin">
+        <div class="flex bg-slate-100 p-1 rounded-xl gap-1">
+          <button id="tabSyncCloud" onclick="switchSyncTab('cloud')" class="flex-1 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition">Облако (Firebase)</button>
+          <button id="tabSyncFile" onclick="switchSyncTab('file')" class="flex-1 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 transition">Файл (JSON)</button>
+        </div>
+
+        <!-- Cloud Sync Tab -->
+        <div id="panelSyncCloud" class="space-y-3.5">
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Подключите бесплатную базу <strong>Firebase Realtime Database</strong>, чтобы все служители на разных телефонах и компьютерах видели изменения автоматически (обновление каждые 5 секунд).
+          </p>
+
+          <form onsubmit="connectCloudSync(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">URL базы Firebase (https://...)</label>
+              <input id="cloudUrlInput" type="url" required placeholder="https://my-church-2027-default-rtdb.firebaseio.com" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Код вашей группы</label>
+              <input id="cloudRoomInput" type="text" required placeholder="Например: sluzhenie-2027" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div id="cloudErrorBox" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5"></div>
+            <div class="flex items-center gap-2">
+              <button type="submit" class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition">
+                Подключить и синхронизировать
+              </button>
+              <button id="btnDisconnectCloud" type="button" onclick="disconnectCloudSync()" class="hidden px-4 py-2.5 border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-medium rounded-xl transition">
+                Отключить
+              </button>
+            </div>
+          </form>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5 text-xs text-slate-600">
+            <div class="font-semibold text-slate-800">Как настроить за 2 минуты:</div>
+            <ol class="list-decimal list-inside space-y-1">
+              <li>Откройте <span class="font-medium">console.firebase.google.com</span> и создайте проект.</li>
+              <li>Перейдите в <span class="font-medium">Realtime Database</span> → Create Database (в тестовом режиме).</li>
+              <li>Скопируйте ссылку вида <code class="bg-white px-1 rounded border">https://...firebaseio.com</code> и вставьте выше.</li>
+              <li>Передайте эту же ссылку и код группы остальным служителям.</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- JSON File Tab -->
+        <div id="panelSyncFile" class="hidden space-y-3">
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Резервный способ: выгрузите файл плана 2027 и отправьте его в общий чат, либо загрузите файл от другого служителя для объединения задач и профилей.
+          </p>
+          <button onclick="exportPlanJson()" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg> Скачать файл плана (JSON)
+          </button>
+          <label class="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold rounded-xl flex items-center justify-center gap-2 cursor-pointer transition">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg> Загрузить и объединить файл
+            <input type="file" accept=".json" onchange="importPlanJson(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'ministry_planner_2027_v2';
+    const CLOUD_CFG_KEY = 'ministry_planner_2027_cloud_v1';
+    const CURRENT_USER_KEY = 'ministry_planner_2027_user_v1';
+    const DEFAULT_CLOUD_CFG = {
+      url: 'https://slujenie-2027-default-rtdb.europe-west1.firebasedatabase.app',
+      room: 'ЦХМБелгород'
+    };
+
+    const MONTHS_RU = [
+      'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+      'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+    ];
+    const MONTHS_GEN_RU = [
+      'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+      'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
+    ];
+    const WEEKDAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    const WEEKDAYS_FULL = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+
+    const CATEGORIES = {
+      worship: { label: 'Богослужение', badge: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
+      prayer:  { label: 'Молитва', badge: 'bg-purple-100 text-purple-800 border-purple-200' },
+      music:   { label: 'Прославление', badge: 'bg-sky-100 text-sky-800 border-sky-200' },
+      youth:   { label: 'Молодёжь', badge: 'bg-amber-100 text-amber-800 border-amber-200' },
+      care:    { label: 'Забота и визиты', badge: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+      admin:   { label: 'Хозчасть и медиа', badge: 'bg-slate-100 text-slate-800 border-slate-200' }
+    };
+
+    const AVATAR_COLORS = [
+      '#4f46e5', '#0284c7', '#059669', '#d97706', '#dc2626', '#7c3aed', '#db2777'
+    ];
+
+    let selectedRegColor = AVATAR_COLORS[0];
+    let pendingPinUserId = null;
+    let cloudPollTimer = null;
+    let cloudStatus = 'local'; // 'local' | 'ok' | 'error'
+
+    const DEFAULT_STATE = {
+      roles: [
+        'Координатор',
+        'Пастор',
+        'Лидер прославления',
+        'Молодёжный лидер',
+        'Диакон',
+        'Медиа-служение'
+      ],
+      users: [
+        { id: 'u1', name: 'Даниил Ковалёв', role: 'Координатор', color: '#4f46e5', pin: '' },
+        { id: 'u2', name: 'Елена Морозова', role: 'Лидер прославления', color: '#0284c7', pin: '' },
+        { id: 'u3', name: 'Павел Волков', role: 'Молодёжный лидер', color: '#059669', pin: '' }
+      ],
+      currentUserId: 'u1',
+      view: 'month',
+      selectedDate: '2027-01-10',
+      onlyMine: false,
+      lastUpdated: 1700000000000,
+      events: [
+        {
+          id: 'e1',
+          title: 'Первое воскресное богослужение 2027',
+          date: '2027-01-03',
+          time: '10:00',
+          category: 'worship',
+          assigneeId: 'u1',
+          notes: 'Общее причастие и молитва благословения на новый год.',
+          done: false,
+          createdBy: 'Даниил Ковалёв',
+          updatedBy: 'Даниил Ковалёв',
+          updatedAt: '2026-12-14T18:00:00'
+        },
+        {
+          id: 'e2',
+          title: 'Общецерковная молитвенная неделя (старт)',
+          date: '2027-01-04',
+          time: '19:00',
+          category: 'prayer',
+          assigneeId: 'u1',
+          notes: 'Подготовить молитвенный список по нуждам общины.',
+          done: false,
+          createdBy: 'Даниил Ковалёв',
+          updatedBy: 'Даниил Ковалёв',
+          updatedAt: '2026-12-14T18:05:00'
+        },
+        {
+          id: 'e3',
+          title: 'Репетиция группы прославления',
+          date: '2027-01-09',
+          time: '17:00',
+          category: 'music',
+          assigneeId: 'u2',
+          notes: 'Разучить 2 новых псалма к воскресному утру.',
+          done: false,
+          createdBy: 'Елена Морозова',
+          updatedBy: 'Елена Морозова',
+          updatedAt: '2026-12-14T18:10:00'
+        },
+        {
+          id: 'e4',
+          title: 'Воскресное собрание и разбор плана года',
+          date: '2027-01-10',
+          time: '10:00',
+          category: 'worship',
+          assigneeId: 'u1',
+          notes: 'Встреча служителей после собрания в малом зале.',
+          done: false,
+          createdBy: 'Даниил Ковалёв',
+          updatedBy: 'Даниил Ковалёв',
+          updatedAt: '2026-12-14T18:15:00'
+        },
+        {
+          id: 'e5',
+          title: 'Молодёжный вечер: знакомство и видение',
+          date: '2027-01-15',
+          time: '18:30',
+          category: 'youth',
+          assigneeId: 'u3',
+          notes: 'Чай, настольные игры, обсуждение тем на 1 квартал.',
+          done: false,
+          createdBy: 'Павел Волков',
+          updatedBy: 'Павел Волков',
+          updatedAt: '2026-12-14T18:20:00'
+        }
+      ],
+      logs: [
+        { text: 'Создан базовый план на январь 2027', user: 'Даниил Ковалёв', time: '14.12.2026, 18:00' }
+      ]
+    };
+
+    let state = loadState();
+    let cloudCfg = loadCloudCfg();
+
+    function loadSavedUserId() {
+      try {
+        return localStorage.getItem(CURRENT_USER_KEY) || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveCurrentUserId(uid) {
+      state.currentUserId = uid;
+      try {
+        if (uid) localStorage.setItem(CURRENT_USER_KEY, uid);
+        else localStorage.removeItem(CURRENT_USER_KEY);
+      } catch (e) {}
+    }
+
+    function loadState() {
+      const savedUid = loadSavedUserId();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.events)) {
+            if (!Array.isArray(parsed.roles)) parsed.roles = [...DEFAULT_STATE.roles];
+            parsed.currentUserId = savedUid && parsed.users.some(u => u.id === savedUid) ? savedUid : null;
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      const def = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      def.currentUserId = savedUid && def.users.some(u => u.id === savedUid) ? savedUid : null;
+      return def;
+    }
+
+    function saveState(pushToCloud = true) {
+      state.lastUpdated = Date.now();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      if (pushToCloud && cloudCfg && cloudCfg.url && cloudCfg.room) {
+        pushCloudState();
+      }
+    }
+
+    function loadCloudCfg() {
+      try {
+        const raw = localStorage.getItem(CLOUD_CFG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.disabled) return null;
+          return parsed;
+        }
+      } catch (e) {}
+      return { ...DEFAULT_CLOUD_CFG };
+    }
+
+    function saveCloudCfg(cfg) {
+      cloudCfg = cfg;
+      try {
+        if (cfg) localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg));
+        else localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({ disabled: true }));
+      } catch (e) {}
+    }
+
+    function getCloudEndpoint() {
+      if (!cloudCfg || !cloudCfg.url || !cloudCfg.room) return null;
+      const base = cloudCfg.url.replace(/\/+$/, '');
+      const room = encodeURIComponent(cloudCfg.room.trim());
+      return `${base}/ministry_2027/${room}.json`;
+    }
+
+    async function pushCloudState() {
+      const endpoint = getCloudEndpoint();
+      if (!endpoint) return;
+      try {
+        const payload = {
+          roles: state.roles,
+          users: state.users,
+          events: state.events,
+          logs: state.logs,
+          lastUpdated: state.lastUpdated
+        };
+        const res = await fetch(endpoint, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        cloudStatus = 'ok';
+      } catch (err) {
+        cloudStatus = 'error';
+      }
+      updateSyncBadge();
+    }
+
+    async function pullCloudState(silent = true) {
+      const endpoint = getCloudEndpoint();
+      if (!endpoint) return false;
+      try {
+        const res = await fetch(endpoint);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const remote = await res.json();
+        cloudStatus = 'ok';
+        if (remote && typeof remote === 'object') {
+          if ((remote.lastUpdated || 0) > (state.lastUpdated || 0)) {
+            if (Array.isArray(remote.roles)) state.roles = remote.roles;
+            if (Array.isArray(remote.users) && remote.users.length > 0) {
+              state.users = remote.users;
+              if (state.currentUserId && !state.users.some(u => u.id === state.currentUserId)) {
+                saveCurrentUserId(null);
+              }
+              if (!document.getElementById('authModal').classList.contains('hidden')) {
+                renderProfilesList();
+                renderRolesList();
+                renderRoleSelect();
+              }
+            }
+            if (Array.isArray(remote.events)) state.events = remote.events;
+            if (Array.isArray(remote.logs)) state.logs = remote.logs;
+            state.lastUpdated = remote.lastUpdated;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            render();
+            if (!silent) showToast('Данные синхронизированы из облака');
+          } else if (!remote.lastUpdated && state.events.length > 0) {
+            await pushCloudState();
+          }
+        } else {
+          await pushCloudState();
+        }
+        updateSyncBadge();
+        return true;
+      } catch (err) {
+        cloudStatus = 'error';
+        updateSyncBadge();
+        return false;
+      }
+    }
+
+    function startCloudPolling() {
+      if (cloudPollTimer) clearInterval(cloudPollTimer);
+      if (cloudCfg && cloudCfg.url && cloudCfg.room) {
+        pullCloudState(true);
+        cloudPollTimer = setInterval(() => pullCloudState(true), 5000);
+      } else {
+        cloudStatus = 'local';
+        updateSyncBadge();
+      }
+    }
+
+    function updateSyncBadge() {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncLabel');
+      if (!dot || !label) return;
+      if (cloudStatus === 'ok') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        label.textContent = 'Облако: ОК';
+      } else if (cloudStatus === 'error') {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        label.textContent = 'Ошибка сети';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        label.textContent = 'Локально';
+      }
+    }
+
+    function getCurrentUser() {
+      if (!state.currentUserId) return null;
+      return state.users.find(u => u.id === state.currentUserId) || null;
+    }
+
+    function getUserById(id) {
+      return state.users.find(u => u.id === id) || null;
+    }
+
+    function initials(name) {
+      return (name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+    }
+
+    function parseDateStr(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatDateStr(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getMondayOfWeek(date) {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      return d;
+    }
+
+    function getISOWeekNumber(date) {
+      const tmp = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = tmp.getUTCDay() || 7;
+      tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+      return Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function addLog(text) {
+      const user = getCurrentUser();
+      const now = new Date();
+      const time = now.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      state.logs.unshift({ text, user: user ? user.name : 'Гость', time });
+      if (state.logs.length > 60) state.logs.pop();
+    }
+
+    // Navigation & Views
+    function setView(v) {
+      state.view = v;
+      saveState(false);
+      render();
+    }
+
+    function navigatePeriod(delta) {
+      const cur = parseDateStr(state.selectedDate);
+      if (state.view === 'month') {
+        const nextMonth = cur.getMonth() + delta;
+        const clamped = Math.max(0, Math.min(11, nextMonth));
+        state.selectedDate = formatDateStr(new Date(2027, clamped, 1));
+      } else if (state.view === 'week') {
+        cur.setDate(cur.getDate() + delta * 7);
+        if (cur.getFullYear() < 2027) state.selectedDate = '2027-01-01';
+        else if (cur.getFullYear() > 2027) state.selectedDate = '2027-12-31';
+        else state.selectedDate = formatDateStr(cur);
+      } else {
+        cur.setDate(cur.getDate() + delta);
+        if (cur.getFullYear() < 2027) state.selectedDate = '2027-01-01';
+        else if (cur.getFullYear() > 2027) state.selectedDate = '2027-12-31';
+        else state.selectedDate = formatDateStr(cur);
+      }
+      saveState(false);
+      render();
+    }
+
+    function jumpToMonth(monthIdx) {
+      const m = Number(monthIdx);
+      state.selectedDate = formatDateStr(new Date(2027, m, 1));
+      saveState(false);
+      render();
+    }
+
+    function toggleOnlyMine() {
+      state.onlyMine = !state.onlyMine;
+      saveState(false);
+      render();
+    }
+
+    function getFilteredEvents() {
+      const cat = document.getElementById('filterCategory').value;
+      const curUser = getCurrentUser();
+      return state.events
+        .filter(ev => {
+          if (cat !== 'all' && ev.category !== cat) return false;
+          if (state.onlyMine && curUser && ev.assigneeId !== curUser.id) return false;
+          return true;
+        })
+        .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+    }
+
+    function render() {
+      const curUser = getCurrentUser();
+      const av = document.getElementById('currentUserAvatar');
+      if (curUser) {
+        av.textContent = initials(curUser.name);
+        av.style.backgroundColor = curUser.color;
+        document.getElementById('currentUserName').textContent = curUser.name;
+        document.getElementById('currentUserRole').textContent = curUser.role || 'Служитель';
+      } else {
+        av.textContent = '?';
+        av.style.backgroundColor = '#64748b';
+        document.getElementById('currentUserName').textContent = 'Войти';
+        document.getElementById('currentUserRole').textContent = 'Выберите профиль';
+      }
+
+      const views = ['month', 'week', 'day'];
+      views.forEach(v => {
+        const desk = document.getElementById(`btnView${v[0].toUpperCase() + v.slice(1)}`);
+        const mob = document.getElementById(`btnView${v[0].toUpperCase() + v.slice(1)}Mob`);
+        const active = state.view === v;
+        if (desk) {
+          desk.className = active
+            ? 'px-3.5 py-1.5 text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition'
+            : 'px-3.5 py-1.5 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+        }
+        if (mob) {
+          mob.className = active
+            ? 'flex-1 py-1 text-xs font-semibold rounded-md bg-white text-indigo-600 shadow-sm transition'
+            : 'flex-1 py-1 text-xs font-medium rounded-md text-slate-600 transition';
+        }
+      });
+
+      const btnMine = document.getElementById('btnOnlyMine');
+      btnMine.className = state.onlyMine
+        ? 'text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50 text-indigo-700 font-semibold transition flex items-center gap-1.5'
+        : 'text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-medium transition flex items-center gap-1.5';
+
+      const curDate = parseDateStr(state.selectedDate);
+      const sel = document.getElementById('monthQuickSelect');
+      if (sel.options.length === 0) {
+        MONTHS_RU.forEach((m, idx) => {
+          const opt = document.createElement('option');
+          opt.value = idx;
+          opt.textContent = `${m} 2027`;
+          sel.appendChild(opt);
+        });
+      }
+      sel.value = curDate.getMonth();
+
+      const filtered = getFilteredEvents();
+      let periodEvents = [];
+
+      if (state.view === 'month') {
+        const m = curDate.getMonth();
+        document.getElementById('periodTitle').textContent = `${MONTHS_RU[m]} 2027`;
+        const prefix = `2027-${String(m + 1).padStart(2, '0')}`;
+        periodEvents = filtered.filter(e => e.date.startsWith(prefix));
+        renderMonthView(m, filtered);
+      } else if (state.view === 'week') {
+        const mon = getMondayOfWeek(curDate);
+        const sun = new Date(mon);
+        sun.setDate(mon.getDate() + 6);
+        const weekNum = getISOWeekNumber(mon);
+        document.getElementById('periodTitle').textContent = `Неделя ${weekNum}: ${mon.getDate()} ${MONTHS_GEN_RU[mon.getMonth()]} — ${sun.getDate()} ${MONTHS_GEN_RU[sun.getMonth()]}`;
+        const minStr = formatDateStr(mon);
+        const maxStr = formatDateStr(sun);
+        periodEvents = filtered.filter(e => e.date >= minStr && e.date <= maxStr);
+        renderWeekView(mon, filtered);
+      } else {
+        const dayIdx = (curDate.getDay() + 6) % 7;
+        document.getElementById('periodTitle').textContent = `${curDate.getDate()} ${MONTHS_GEN_RU[curDate.getMonth()]} 2027, ${WEEKDAYS_FULL[dayIdx]}`;
+        periodEvents = filtered.filter(e => e.date === state.selectedDate);
+        renderDayView(state.selectedDate, periodEvents);
+      }
+
+      document.getElementById('statTotal').textContent = periodEvents.length;
+      document.getElementById('statDone').textContent = periodEvents.filter(e => e.done).length;
+      document.getElementById('statMine').textContent = curUser ? state.events.filter(e => e.assigneeId === curUser.id).length : 0;
+      document.getElementById('statMembers').textContent = state.users.length;
+
+      updateSyncBadge();
+    }
+
+    function renderMonthView(monthIdx, events) {
+      const container = document.getElementById('calendarContainer');
+      const firstDay = new Date(2027, monthIdx, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(2027, monthIdx + 1, 0).getDate();
+
+      let html = `
+        <div class="grid grid-cols-7 border-b border-slate-200 bg-slate-50">
+          ${WEEKDAYS_SHORT.map((d, i) => `
+            <div class="py-2.5 text-center text-xs font-semibold ${i === 6 ? 'text-indigo-600' : 'text-slate-500'}">${d}</div>
+          `).join('')}
+        </div>
+        <div class="grid grid-cols-7 auto-rows-fr flex-1">
+      `;
+
+      for (let i = 0; i < startOffset; i++) {
+        html += `<div class="min-h-[96px] sm:min-h-[115px] bg-slate-50/60 border-b border-r border-slate-100 p-1.5"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `2027-${String(monthIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const dayEvents = events.filter(e => e.date === dateStr);
+        const isSelected = state.selectedDate === dateStr;
+        const jsDay = new Date(2027, monthIdx, day).getDay();
+        const isSunday = jsDay === 0;
+
+        html += `
+          <div onclick="selectDayAndOpen('${dateStr}')" class="min-h-[96px] sm:min-h-[115px] border-b border-r border-slate-100 p-1.5 sm:p-2 cursor-pointer hover:bg-indigo-50/30 transition flex flex-col gap-1 ${isSelected ? 'bg-indigo-50/50 ring-1 ring-inset ring-indigo-300' : 'bg-white'}">
+            <div class="flex items-center justify-between">
+              <span class="text-xs sm:text-sm font-semibold ${isSunday ? 'text-indigo-600' : 'text-slate-700'}">${day}</span>
+              <button onclick="event.stopPropagation(); openEventModal(null, '${dateStr}')" class="opacity-60 hover:opacity-100 text-slate-400 hover:text-indigo-600 p-0.5 rounded" title="Добавить событие">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+              </button>
+            </div>
+            <div class="space-y-1 overflow-y-auto max-h-[76px] scrollbar-thin">
+              ${dayEvents.slice(0, 3).map(ev => {
+                const cat = CATEGORIES[ev.category] || CATEGORIES.admin;
+                return `
+                  <div onclick="event.stopPropagation(); openEventModal('${ev.id}')" class="px-1.5 py-0.5 rounded text-[11px] font-medium border truncate ${cat.badge} ${ev.done ? 'line-through opacity-60' : ''}" title="${escapeHtml(ev.title)}">
+                    ${ev.time ? `<span class="opacity-75">${ev.time}</span> ` : ''}${escapeHtml(ev.title)}
+                  </div>
+                `;
+              }).join('')}
+              ${dayEvents.length > 3 ? `<div class="text-[10px] font-semibold text-indigo-600 px-1">+ ещё ${dayEvents.length - 3}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      const totalCells = startOffset + daysInMonth;
+      const remainder = (7 - (totalCells % 7)) % 7;
+      for (let i = 0; i < remainder; i++) {
+        html += `<div class="min-h-[96px] sm:min-h-[115px] bg-slate-50/60 border-b border-r border-slate-100 p-1.5"></div>`;
+      }
+
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function renderWeekView(mondayDate, events) {
+      const container = document.getElementById('calendarContainer');
+      let html = `<div class="grid grid-cols-1 md:grid-cols-7 divide-y md:divide-y-0 md:divide-x divide-slate-200 flex-1">`;
+
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(mondayDate);
+        d.setDate(mondayDate.getDate() + i);
+        const dateStr = formatDateStr(d);
+        const is2027 = d.getFullYear() === 2027;
+        const dayEvents = is2027 ? events.filter(e => e.date === dateStr) : [];
+
+        html += `
+          <div class="flex flex-col min-h-[220px] md:min-h-[420px] ${!is2027 ? 'bg-slate-50 opacity-50' : 'bg-white'}">
+            <div class="p-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+              <div>
+                <div class="text-xs font-semibold ${i === 6 ? 'text-indigo-600' : 'text-slate-500'}">${WEEKDAYS_SHORT[i]}</div>
+                <div class="text-sm font-bold text-slate-900">${d.getDate()} ${MONTHS_GEN_RU[d.getMonth()].slice(0, 3)}</div>
+              </div>
+              ${is2027 ? `
+                <button onclick="openEventModal(null, '${dateStr}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition" title="Добавить на этот день">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                </button>
+              ` : ''}
+            </div>
+            <div class="p-2.5 space-y-2 flex-1">
+              ${dayEvents.length === 0 ? `<div class="text-xs text-slate-400 text-center py-6">Нет событий</div>` : ''}
+              ${dayEvents.map(ev => {
+                const cat = CATEGORIES[ev.category] || CATEGORIES.admin;
+                const assignee = getUserById(ev.assigneeId);
+                return `
+                  <div onclick="openEventModal('${ev.id}')" class="p-2.5 rounded-xl border border-slate-200 hover:border-indigo-300 shadow-xs cursor-pointer transition bg-white space-y-1.5 ${ev.done ? 'opacity-60' : ''}">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${cat.badge}">${cat.label}</span>
+                      <span class="text-[11px] font-medium text-slate-500">${ev.time || ''}</span>
+                    </div>
+                    <div class="text-xs font-semibold text-slate-900 leading-snug ${ev.done ? 'line-through' : ''}">${escapeHtml(ev.title)}</div>
+                    ${assignee ? `
+                      <div class="flex items-center gap-1.5 pt-0.5">
+                        <span class="w-4 h-4 rounded-full text-[9px] text-white font-bold flex items-center justify-center" style="background-color:${assignee.color}">${initials(assignee.name)}</span>
+                        <span class="text-[11px] text-slate-600 truncate">${escapeHtml(assignee.name)}</span>
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function renderDayView(dateStr, dayEvents) {
+      const container = document.getElementById('calendarContainer');
+      let html = `
+        <div class="p-4 sm:p-6 space-y-4 flex-1">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Расписание дня</h3>
+              <p class="text-xs text-slate-500">Нажмите на событие, чтобы отредактировать или отметить выполнение</p>
+            </div>
+            <button onclick="openEventModal(null, '${dateStr}')" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-xl flex items-center gap-1.5 transition">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Добавить на день
+            </button>
+          </div>
+      `;
+
+      if (dayEvents.length === 0) {
+        html += `
+          <div class="border-2 border-dashed border-slate-200 rounded-2xl py-14 text-center space-y-2">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-slate-300 mx-auto"><path d="M8 2v4"/><path d="M16 2v4"/><path d="M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><path d="M3 10h18"/><path d="M16 19h6"/><path d="M19 16v6"/></svg>
+            <div class="text-sm font-medium text-slate-600">На этот день пока ничего не запланировано</div>
+            <button onclick="openEventModal(null, '${dateStr}')" class="text-xs font-semibold text-indigo-600 hover:underline">Добавить первое событие</button>
+          </div>
+        `;
+      } else {
+        html += `<div class="space-y-3">`;
+        dayEvents.forEach(ev => {
+          const cat = CATEGORIES[ev.category] || CATEGORIES.admin;
+          const assignee = getUserById(ev.assigneeId);
+          html += `
+            <div class="p-4 rounded-2xl border border-slate-200 hover:border-indigo-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${ev.done ? 'bg-slate-50/70 opacity-75' : 'bg-white'}">
+              <div class="flex items-start gap-3">
+                <button onclick="toggleEventDone('${ev.id}')" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${ev.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 hover:border-indigo-500'}" title="Отметить выполнение">
+                  ${ev.done ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M20 6 9 17l-5-5"/></svg>' : ''}
+                </button>
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-bold text-slate-900 ${ev.done ? 'line-through' : ''}">${escapeHtml(ev.title)}</span>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${cat.badge}">${cat.label}</span>
+                  </div>
+                  ${ev.notes ? `<p class="text-xs text-slate-600">${escapeHtml(ev.notes)}</p>` : ''}
+                  <div class="text-[11px] text-slate-400">
+                    Добавил: ${escapeHtml(ev.createdBy || '—')} · Изменил: ${escapeHtml(ev.updatedBy || '—')}
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between sm:justify-end gap-3 pl-8 sm:pl-0">
+                ${assignee ? `
+                  <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-full">
+                    <span class="w-5 h-5 rounded-full text-[10px] text-white font-bold flex items-center justify-center" style="background-color:${assignee.color}">${initials(assignee.name)}</span>
+                    <span class="text-xs font-medium text-slate-700">${escapeHtml(assignee.name)}</span>
+                  </div>
+                ` : ''}
+                <div class="text-sm font-semibold text-slate-700">${ev.time || '--:--'}</div>
+                <button onclick="openEventModal('${ev.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-indigo-50 transition" title="Редактировать">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg>
+                </button>
+              </div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function selectDayAndOpen(dateStr) {
+      state.selectedDate = dateStr;
+      state.view = 'day';
+      saveState(false);
+      render();
+    }
+
+    function toggleEventDone(id) {
+      const ev = state.events.find(e => e.id === id);
+      if (!ev) return;
+      const curUser = getCurrentUser();
+      ev.done = !ev.done;
+      ev.updatedBy = curUser ? curUser.name : 'Гость';
+      ev.updatedAt = new Date().toISOString();
+      addLog(`${ev.done ? 'Выполнено' : 'Возвращено в работу'}: «${ev.title}»`);
+      saveState(true);
+      render();
+      showToast(ev.done ? 'Отмечено выполненным' : 'Возвращено в план');
+    }
+
+    // Event Modal
+    function openEventModal(eventId = null, presetDate = null) {
+      const modal = document.getElementById('eventModal');
+      const assigneeSel = document.getElementById('evAssignee');
+      assigneeSel.innerHTML = state.users.map(u => `<option value="${u.id}">${escapeHtml(u.name)} (${escapeHtml(u.role || 'Служитель')})</option>`).join('');
+
+      const delBtn = document.getElementById('btnDeleteEvent');
+      const metaBox = document.getElementById('evMetaInfo');
+
+      if (eventId) {
+        const ev = state.events.find(e => e.id === eventId);
+        if (!ev) return;
+        document.getElementById('eventModalTitle').textContent = 'Редактировать событие';
+        document.getElementById('evId').value = ev.id;
+        document.getElementById('evTitle').value = ev.title;
+        document.getElementById('evDate').value = ev.date;
+        document.getElementById('evTime').value = ev.time || '10:00';
+        document.getElementById('evCategory').value = ev.category || 'worship';
+        assigneeSel.value = ev.assigneeId || (state.users[0] && state.users[0].id) || '';
+        document.getElementById('evNotes').value = ev.notes || '';
+        document.getElementById('evDone').checked = !!ev.done;
+        delBtn.classList.remove('hidden');
+        metaBox.classList.remove('hidden');
+        metaBox.textContent = `Создал: ${ev.createdBy || '—'} · Последнее изменение: ${ev.updatedBy || '—'}`;
+      } else {
+        const curUser = getCurrentUser();
+        document.getElementById('eventModalTitle').textContent = 'Новое событие на 2027';
+        document.getElementById('evId').value = '';
+        document.getElementById('evTitle').value = '';
+        document.getElementById('evDate').value = presetDate || state.selectedDate || '2027-01-10';
+        document.getElementById('evTime').value = '10:00';
+        document.getElementById('evCategory').value = 'worship';
+        assigneeSel.value = curUser ? curUser.id : '';
+        document.getElementById('evNotes').value = '';
+        document.getElementById('evDone').checked = false;
+        delBtn.classList.add('hidden');
+        metaBox.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeEventModal() {
+      document.getElementById('eventModal').classList.add('hidden');
+    }
+
+    function saveEvent(e) {
+      e.preventDefault();
+      const id = document.getElementById('evId').value;
+      const title = document.getElementById('evTitle').value.trim();
+      const date = document.getElementById('evDate').value;
+      const time = document.getElementById('evTime').value;
+      const category = document.getElementById('evCategory').value;
+      const assigneeId = document.getElementById('evAssignee').value;
+      const notes = document.getElementById('evNotes').value.trim();
+      const done = document.getElementById('evDone').checked;
+      const curUser = getCurrentUser();
+      const authorName = curUser ? curUser.name : 'Гость';
+
+      if (!title || !date) return;
+
+      if (id) {
+        const ev = state.events.find(x => x.id === id);
+        if (ev) {
+          ev.title = title;
+          ev.date = date;
+          ev.time = time;
+          ev.category = category;
+          ev.assigneeId = assigneeId;
+          ev.notes = notes;
+          ev.done = done;
+          ev.updatedBy = authorName;
+          ev.updatedAt = new Date().toISOString();
+          addLog(`Изменено событие «${title}» (${date})`);
+        }
+        showToast('Изменения сохранены');
+      } else {
+        state.events.push({
+          id: 'ev_' + Date.now(),
+          title,
+          date,
+          time,
+          category,
+          assigneeId,
+          notes,
+          done,
+          createdBy: authorName,
+          updatedBy: authorName,
+          updatedAt: new Date().toISOString()
+        });
+        state.selectedDate = date;
+        addLog(`Добавлено событие «${title}» (${date})`);
+        showToast('Событие добавлено в план');
+      }
+
+      saveState(true);
+      closeEventModal();
+      render();
+    }
+
+    function deleteCurrentEvent() {
+      const id = document.getElementById('evId').value;
+      const ev = state.events.find(x => x.id === id);
+      if (!ev) return;
+      state.events = state.events.filter(x => x.id !== id);
+      addLog(`Удалено событие «${ev.title}» (${ev.date})`);
+      saveState(true);
+      closeEventModal();
+      render();
+      showToast('Событие удалено');
+    }
+
+    // Auth / Registration / Roles Modal
+    function openAuthModal(initialTab = 'login', forced = false) {
+      resetUserForm();
+      renderProfilesList();
+      renderRolesList();
+      renderRoleSelect();
+      renderColorPicker();
+      switchAuthTab(initialTab);
+      document.getElementById('authCloseBtn').classList.toggle('hidden', forced);
+      document.getElementById('authModal').classList.remove('hidden');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.add('hidden');
+    }
+
+    function switchAuthTab(tab) {
+      document.getElementById('panelLogin').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('panelRegister').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('panelRoles').classList.toggle('hidden', tab !== 'roles');
+
+      const map = { login: 'tabLogin', register: 'tabRegister', roles: 'tabRoles' };
+      Object.keys(map).forEach(k => {
+        const btn = document.getElementById(map[k]);
+        btn.className = k === tab
+          ? 'flex-1 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition'
+          : 'flex-1 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 transition';
+      });
+    }
+
+    function renderProfilesList() {
+      const list = document.getElementById('profilesList');
+      list.innerHTML = state.users.map(u => {
+        const isCurrent = u.id === state.currentUserId;
+        return `
+          <div class="p-3 rounded-xl border flex items-center justify-between gap-2 transition ${isCurrent ? 'border-indigo-400 bg-indigo-50/50' : 'border-slate-200 hover:border-indigo-300 bg-white'}">
+            <div onclick="selectUser('${u.id}')" class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+              <span class="w-9 h-9 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0" style="background-color:${u.color}">${initials(u.name)}</span>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-slate-900 flex items-center gap-1.5 truncate">
+                  ${escapeHtml(u.name)}
+                  ${u.pin ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-slate-400 shrink-0"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' : ''}
+                </div>
+                <div class="text-xs text-slate-500 truncate">${escapeHtml(u.role || 'Служитель')}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${isCurrent ? '<span class="text-[11px] font-semibold text-indigo-600 px-1.5">Активен</span>' : ''}
+              <button type="button" onclick="editUser('${u.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition" title="Редактировать служителя и роль">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg>
+              </button>
+              ${state.users.length > 1 ? `
+                <button type="button" onclick="deleteUser('${u.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Удалить служителя">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRoleSelect(selectedRole = '') {
+      const sel = document.getElementById('regRoleSelect');
+      const customInp = document.getElementById('regRoleCustom');
+      const options = state.roles.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`);
+      options.push(`<option value="__custom__">+ Своя роль...</option>`);
+      sel.innerHTML = options.join('');
+
+      if (selectedRole && state.roles.includes(selectedRole)) {
+        sel.value = selectedRole;
+        customInp.classList.add('hidden');
+        customInp.required = false;
+      } else if (selectedRole) {
+        sel.value = '__custom__';
+        customInp.value = selectedRole;
+        customInp.classList.remove('hidden');
+        customInp.required = true;
+      } else {
+        sel.value = state.roles[0] || '__custom__';
+        onRegRoleSelectChange();
+      }
+    }
+
+    function onRegRoleSelectChange() {
+      const sel = document.getElementById('regRoleSelect');
+      const customInp = document.getElementById('regRoleCustom');
+      const isCustom = sel.value === '__custom__';
+      customInp.classList.toggle('hidden', !isCustom);
+      customInp.required = isCustom;
+    }
+
+    function renderColorPicker() {
+      const picker = document.getElementById('colorPicker');
+      picker.innerHTML = AVATAR_COLORS.map(c => `
+        <button type="button" onclick="selectedRegColor='${c}'; renderColorPicker();" class="w-7 h-7 rounded-full transition ${selectedRegColor === c ? 'ring-2 ring-offset-2 ring-slate-900 scale-110' : 'opacity-80 hover:opacity-100'}" style="background-color:${c}"></button>
+      `).join('');
+    }
+
+    function resetUserForm() {
+      document.getElementById('editUserId').value = '';
+      document.getElementById('userFormTitle').textContent = 'Регистрация нового служителя';
+      document.getElementById('btnSubmitUserForm').textContent = 'Зарегистрировать и войти';
+      document.getElementById('btnCancelUserEdit').classList.add('hidden');
+      document.getElementById('regName').value = '';
+      document.getElementById('regPin').value = '';
+      document.getElementById('regRoleCustom').value = '';
+      selectedRegColor = AVATAR_COLORS[0];
+      renderRoleSelect();
+      renderColorPicker();
+    }
+
+    function editUser(userId) {
+      const user = getUserById(userId);
+      if (!user) return;
+      document.getElementById('editUserId').value = user.id;
+      document.getElementById('userFormTitle').textContent = `Редактирование: ${user.name}`;
+      document.getElementById('btnSubmitUserForm').textContent = 'Сохранить изменения';
+      document.getElementById('btnCancelUserEdit').classList.remove('hidden');
+      document.getElementById('regName').value = user.name;
+      document.getElementById('regPin').value = user.pin || '';
+      selectedRegColor = user.color || AVATAR_COLORS[0];
+      renderRoleSelect(user.role);
+      renderColorPicker();
+      switchAuthTab('register');
+    }
+
+    function deleteUser(userId) {
+      if (state.users.length <= 1) return;
+      const user = getUserById(userId);
+      if (!user) return;
+      state.users = state.users.filter(u => u.id !== userId);
+      if (state.currentUserId === userId) {
+        state.currentUserId = state.users[0].id;
+      }
+      addLog(`Удалён профиль служителя: ${user.name}`);
+      saveState(true);
+      renderProfilesList();
+      render();
+      showToast(`Профиль ${user.name} удалён`);
+    }
+
+    function saveUserForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editUserId').value;
+      const name = document.getElementById('regName').value.trim();
+      const selRole = document.getElementById('regRoleSelect').value;
+      const customRole = document.getElementById('regRoleCustom').value.trim();
+      const role = selRole === '__custom__' ? (customRole || 'Служитель') : selRole;
+      const pin = document.getElementById('regPin').value.trim();
+      if (!name) return;
+
+      if (selRole === '__custom__' && customRole && !state.roles.includes(customRole)) {
+        state.roles.push(customRole);
+      }
+
+      if (editId) {
+        const user = getUserById(editId);
+        if (user) {
+          user.name = name;
+          user.role = role;
+          user.color = selectedRegColor;
+          user.pin = pin;
+          addLog(`Обновлён профиль: ${name} (${role})`);
+        }
+        saveState(true);
+        resetUserForm();
+        renderProfilesList();
+        renderRolesList();
+        switchAuthTab('login');
+        render();
+        showToast(`Данные ${name} обновлены`);
+      } else {
+        const newUser = {
+          id: 'u_' + Date.now(),
+          name,
+          role,
+          color: selectedRegColor,
+          pin
+        };
+        state.users.push(newUser);
+        saveCurrentUserId(newUser.id);
+        addLog(`Зарегистрирован новый служитель: ${name} (${role})`);
+        saveState(true);
+        resetUserForm();
+        closeAuthModal();
+        render();
+        showToast(`Добро пожаловать, ${name}!`);
+      }
+    }
+
+    // Roles Management
+    function renderRolesList() {
+      const list = document.getElementById('rolesList');
+      list.innerHTML = state.roles.map((role, idx) => {
+        const count = state.users.filter(u => u.role === role).length;
+        return `
+          <div class="p-2.5 rounded-xl border border-slate-200 flex items-center justify-between bg-slate-50/70">
+            <div>
+              <span class="text-sm font-medium text-slate-800">${escapeHtml(role)}</span>
+              <span class="text-xs text-slate-400 ml-2">(${count} чел.)</span>
+            </div>
+            ${state.roles.length > 1 ? `
+              <button type="button" onclick="deleteRole(${idx})" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg transition" title="Удалить роль">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addRole(e) {
+      e.preventDefault();
+      const inp = document.getElementById('newRoleInput');
+      const role = inp.value.trim();
+      if (!role) return;
+      if (!state.roles.includes(role)) {
+        state.roles.push(role);
+        addLog(`Добавлена новая роль: «${role}»`);
+        saveState(true);
+        renderRolesList();
+        renderRoleSelect();
+        showToast(`Роль «${role}» добавлена`);
+      }
+      inp.value = '';
+    }
+
+    function deleteRole(idx) {
+      if (state.roles.length <= 1) return;
+      const removed = state.roles.splice(idx, 1)[0];
+      addLog(`Удалена роль: «${removed}»`);
+      saveState(true);
+      renderRolesList();
+      renderRoleSelect();
+      showToast(`Роль «${removed}» удалена`);
+    }
+
+    function selectUser(userId) {
+      const user = getUserById(userId);
+      if (!user) return;
+      if (user.pin && user.id !== state.currentUserId) {
+        pendingPinUserId = userId;
+        document.getElementById('pinUserLabel').textContent = `Профиль: ${user.name}`;
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinError').classList.add('hidden');
+        document.getElementById('pinModal').classList.remove('hidden');
+        return;
+      }
+      saveCurrentUserId(userId);
+      saveState(false);
+      closeAuthModal();
+      render();
+      showToast(`Вы вошли как ${user.name}`);
+    }
+
+    function closePinModal() {
+      document.getElementById('pinModal').classList.add('hidden');
+      pendingPinUserId = null;
+    }
+
+    function verifyPin() {
+      const user = getUserById(pendingPinUserId);
+      const val = document.getElementById('pinInput').value;
+      if (user && val === user.pin) {
+        saveCurrentUserId(user.id);
+        saveState(false);
+        closePinModal();
+        closeAuthModal();
+        render();
+        showToast(`Вы вошли как ${user.name}`);
+      } else {
+        document.getElementById('pinError').classList.remove('hidden');
+      }
+    }
+
+    // Activity Modal
+    function openActivityModal() {
+      const list = document.getElementById('activityList');
+      if (state.logs.length === 0) {
+        list.innerHTML = `<div class="text-sm text-slate-500 text-center py-8">Пока нет записей в журнале</div>`;
+      } else {
+        list.innerHTML = state.logs.map(l => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+            <div class="text-xs font-medium text-slate-900">${escapeHtml(l.text)}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(l.user)} · ${escapeHtml(l.time)}</div>
+          </div>
+        `).join('');
+      }
+      document.getElementById('activityModal').classList.remove('hidden');
+    }
+
+    function closeActivityModal() {
+      document.getElementById('activityModal').classList.add('hidden');
+    }
+
+    // Sync Modal
+    function openSyncModal() {
+      document.getElementById('cloudUrlInput').value = (cloudCfg && cloudCfg.url) || '';
+      document.getElementById('cloudRoomInput').value = (cloudCfg && cloudCfg.room) || DEFAULT_CLOUD_CFG.room;
+      document.getElementById('cloudErrorBox').classList.add('hidden');
+      document.getElementById('btnDisconnectCloud').classList.toggle('hidden', !cloudCfg);
+      switchSyncTab('cloud');
+      document.getElementById('syncModal').classList.remove('hidden');
+    }
+
+    function closeSyncModal() {
+      document.getElementById('syncModal').classList.add('hidden');
+    }
+
+    function switchSyncTab(tab) {
+      const isCloud = tab === 'cloud';
+      document.getElementById('panelSyncCloud').classList.toggle('hidden', !isCloud);
+      document.getElementById('panelSyncFile').classList.toggle('hidden', isCloud);
+      document.getElementById('tabSyncCloud').className = isCloud
+        ? 'flex-1 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition'
+        : 'flex-1 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 transition';
+      document.getElementById('tabSyncFile').className = !isCloud
+        ? 'flex-1 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition'
+        : 'flex-1 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 transition';
+    }
+
+    async function connectCloudSync(e) {
+      e.preventDefault();
+      const url = document.getElementById('cloudUrlInput').value.trim();
+      const room = document.getElementById('cloudRoomInput').value.trim();
+      const errBox = document.getElementById('cloudErrorBox');
+      errBox.classList.add('hidden');
+
+      if (!url.startsWith('https://')) {
+        errBox.textContent = 'Адрес базы должен начинаться с https://';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      saveCloudCfg({ url, room });
+      const ok = await pullCloudState(false);
+      if (ok) {
+        startCloudPolling();
+        closeSyncModal();
+        showToast('Облачная синхронизация подключена');
+      } else {
+        errBox.textContent = 'Не удалось подключиться к базе. Проверьте URL и правила доступа (Test mode) в Firebase.';
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function disconnectCloudSync() {
+      saveCloudCfg(null);
+      if (cloudPollTimer) clearInterval(cloudPollTimer);
+      cloudStatus = 'local';
+      updateSyncBadge();
+      closeSyncModal();
+      showToast('Облачная синхронизация отключена');
+    }
+
+    function exportPlanJson() {
+      const dataStr = JSON.stringify({ roles: state.roles, users: state.users, events: state.events, logs: state.logs }, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'plan_sluzheniya_2027.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Файл плана скачан');
+    }
+
+    function importPlanJson(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const imported = JSON.parse(evt.target.result);
+          if (Array.isArray(imported.roles)) {
+            imported.roles.forEach(r => {
+              if (!state.roles.includes(r)) state.roles.push(r);
+            });
+          }
+          if (Array.isArray(imported.users)) {
+            imported.users.forEach(u => {
+              if (!state.users.some(x => x.id === u.id)) state.users.push(u);
+            });
+          }
+          if (Array.isArray(imported.events)) {
+            imported.events.forEach(ev => {
+              const idx = state.events.findIndex(x => x.id === ev.id);
+              if (idx === -1) state.events.push(ev);
+              else if ((ev.updatedAt || '') > (state.events[idx].updatedAt || '')) {
+                state.events[idx] = ev;
+              }
+            });
+          }
+          addLog('Выполнен импорт и объединение плана команды');
+          saveState(true);
+          closeSyncModal();
+          render();
+          showToast('План успешно объединён');
+        } catch (err) {
+          showToast('Ошибка чтения файла JSON');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+      render();
+      startCloudPolling();
+      if (!getCurrentUser()) {
+        openAuthModal('login', true);
+      }
+    });
+  </script>
+</body>
+</html>
